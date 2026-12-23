@@ -24,7 +24,7 @@ workbook used here.
   dF/F0 trajectories.
 - Produces sensitivity analyses, including leave-one-slice-out.
 - Writes curated figures, tables and a report, plus a full provenance record
-  (input checksum, package versions, session information).
+  (input checksum, R and package versions, logs).
 
 The statistical plan is fixed in advance and is in
 [`docs/Statistical_analysis_plan.md`](docs/Statistical_analysis_plan.md). Any
@@ -116,7 +116,7 @@ Dendra2_Results_<timestamp>/
   Dendra2_Analysis_Report.html     start here
   ANALYSIS_SUMMARY.txt             headline tests in plain text
   figures/                         curated figures, PDF and PNG, with legends
-  tables/                          every statistical table as CSV
+  tables/                          the main statistical tables as CSV
   run details/                     input snapshot, checksums, package versions, logs
 ```
 

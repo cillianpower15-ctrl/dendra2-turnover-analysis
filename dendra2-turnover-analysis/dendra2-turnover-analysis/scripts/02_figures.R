@@ -2,6 +2,7 @@
 ##   Rscript 02_figures.R
 
 source("00_setup.R")
+source("figure_drawing.R")
 
 fitted_obj <- readRDS(file.path(RESULTS, "fitted_objects.rds"))
 hl <- fitted_obj$hl; auc <- fitted_obj$auc; primary <- fitted_obj$primary
@@ -13,11 +14,6 @@ grp_scale <- list(
   scale_fill_manual(values = PAL, name = NULL),
   scale_shape_manual(values = SHAPES, name = NULL),
   scale_linetype_manual(values = LINES, name = NULL))
-
-fmt_p <- function(p) {
-  if (is.na(p)) return("italic(P)==NA")
-  if (p < 0.001) "italic(P)<0.001" else sprintf("italic(P)==%.3f", p)
-}
 
 ## FIGURE 1 -- decay trajectories
 ## Individual slices thin in the background so the reader sees the real spread
@@ -75,77 +71,25 @@ save_fig(fig1, "Figure1_decay_trajectories", fig1_w,
          78 + 4 * max(0, N_GROUP - 2) + 5 * ceiling(nchar(n_txt) / (fig1_w / 1.7)))
 
 ## FIGURE 2 -- per-replicate metrics, one point per slice
-panel_points <- function(tbl, metric, ylab, title) {
+## P: rank-based test with Holm adjustment for two groups, omnibus
+## Kruskal-Wallis for more. All pairwise comparisons are in
+## tables/08_group_comparisons.csv.
+slice_measure <- function(tbl, metric, title) {
   d <- tbl %>% select(Group, value = all_of(metric)) %>% filter(!is.na(value))
   s <- d %>% group_by(Group) %>%
     summarise(mean = mean(value), sd = sd(value), n = n(),
               lo = mean - qt(0.975, n - 1) * sd / sqrt(n),
               hi = mean + qt(0.975, n - 1) * sd / sqrt(n), .groups = "drop")
   rows <- primary[primary$metric == title, , drop = FALSE]
-  rng <- range(c(d$value, s$lo, s$hi)); pad <- diff(rng) * 0.18
-
-  ## In a factorial design, colour follows the CONSTRUCT (Control always blue,
-  if (FACTORIAL) {
-    d$Construct <- GROUP_CONS[as.character(d$Group)]
-    d$Background <- GROUP_BG[as.character(d$Group)]
-    pts <- list(
-      geom_point(aes(fill = Construct, shape = Background), colour = "white",
-                 stroke = 0.3, size = 2.0,
-                 position = position_jitter(width = 0.07, height = 0, seed = 1)),
-      scale_fill_manual(values = CONS_PAL, guide = "none"),
-      scale_shape_manual(values = BG_SHAPES, guide = "none"))
-  } else {
-    pts <- list(
-      geom_point(aes(fill = Group, shape = Group), colour = "white", stroke = 0.3,
-                 size = 2.0,
-                 position = position_jitter(width = 0.07, height = 0, seed = 1)),
-      scale_fill_manual(values = PAL, guide = "none"),
-      scale_shape_manual(values = SHAPES, guide = "none"))
-  }
-  p <- ggplot(d, aes(Group, value)) +
-    geom_errorbar(data = s, aes(Group, ymin = lo, ymax = hi), width = 0.16,
-                  linewidth = 0.3, colour = "grey45", inherit.aes = FALSE) +
-    geom_errorbar(data = s, aes(Group, ymin = mean, ymax = mean), width = 0.30,
-                  linewidth = 0.45, colour = "grey20", inherit.aes = FALSE) +
-    pts +
-    scale_y_continuous(expand = expansion(mult = c(0.08, 0.16))) +
-    labs(x = NULL, y = ylab, title = title) +
-    theme_pub() + x_group_scale(narrow_panel = TRUE)
-
-  if (TWO_GROUP && nrow(rows)) {
-    ytop <- rng[2] + pad * 0.85
-    p <- p +
-      annotate("segment", x = 1, xend = 2, y = ytop, yend = ytop,
-               linewidth = 0.3, colour = "grey30") +
-      annotate("text", x = 1.5, y = ytop + pad * 0.10, label = fmt_p(rows$rank_p[1]),
-               parse = TRUE, size = 2.5, colour = "grey20", vjust = 0)
-  } else if (nrow(rows) && "omnibus_kruskal_p" %in% names(rows)) {
-    p <- p + labs(subtitle = sprintf("Kruskal-Wallis P = %.3g", rows$omnibus_kruskal_p[1]))
-  }
-  p
+  list(slices = d, est = rename(s, value = mean),
+       p = c(if (TWO_GROUP) rows$rank_p else rows$omnibus_kruskal_p, NA)[1])
 }
-
-f2a <- panel_points(hl,  "half_life", "Half-life (days)", "RFP half-life (days)")
-f2b <- panel_points(auc, "RFP_AUC",   "AUC",              "RFP AUC")
-f2c <- panel_points(auc, "GFP_AUC",   "AUC",              "GFP AUC")
-
-cap2 <- if (TWO_GROUP) {
-  "Supporting summaries: points, individual slices; bar, mean; whiskers, 95% CI. P, rank-based test with Holm adjustment across the three per-slice metrics."
-} else if (FACTORIAL) {
-  paste("Points, individual slices (blue = Control, orange = HSPB1); bar, mean; whiskers, 95% CI of the mean.",
-        "Omnibus Kruskal-Wallis P shown; pairwise comparisons are in tables/08_group_comparisons.csv.")
-} else {
-  paste("Points, individual slices; bar, mean; whiskers, 95% CI of the mean.",
-        "Omnibus P shown; all pairwise comparisons are in tables/08_group_comparisons.csv.")
-}
-
-## NOTE: each panel already carries a complete theme_pub()+x_group_scale().
-fig2_w <- W2
-fig2 <- (f2a | f2b | f2c) +
-  plot_annotation(tag_levels = "A", caption = wrap_text(cap2, fig2_w)) &
-  theme(plot.caption = element_text(size = rel(0.85), colour = "grey35", hjust = 0))
-save_fig(fig2, "Figure2_per_replicate_metrics", fig2_w,
-         72 + 4 * max(0, N_GROUP - 2) + ifelse(N_GROUP > 2, 14, 0))
+save_slice_figure(
+  c(figure_design(), list(measures = list(
+    slice_measure(hl,  "half_life", "RFP half-life (days)"),
+    slice_measure(auc, "RFP_AUC",   "RFP AUC"),
+    slice_measure(auc, "GFP_AUC",   "GFP AUC")))),
+  "Figure2_per_replicate_metrics")
 
 ## FIGURE S1 -- model diagnostics (supplement)
 diag_df <- function(m, label)

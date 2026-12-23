@@ -66,7 +66,7 @@ run prints when it fires.
 | `04_nonlinear_mixed_model.R` | The primary analysis: the turnover-rate model. |
 | `06_publication_figure.R` | Composite main figure. |
 | `07_factorial_figure.R` | By-background figure with per-day p-values. |
-| `08_curate_figures.R` | Trims and renames figures down to the publication set. |
+| `08_curate_figures.R` | Trims and renames figures down to the publication set, and keeps only the main tables. |
 | `05_build_report.R` | Writes the HTML report last, once every figure exists. |
 
 Steps run in the order `01, 02, 03, 04, 06, 07, 08, 05`, so the report is
@@ -78,11 +78,11 @@ written last and can reference every figure that exists on disk.
 | --- | --- |
 | `Dendra2_Analysis_Report.html` | Read this first. Everything on one page. |
 | `ANALYSIS_SUMMARY.txt` | The headline numbers in plain text. |
-| `figures/Figure1_MAIN` | Decay by background with per-day p-values, and the rate ratios. Panels also saved separately. |
+| `figures/Figure1_MAIN` | The main figure: red signal over the days, half-life, green signal and rate ratios. With `Background <something> Construct` group names it shows decay by background with per-day p-values, and the rate ratios. Panels also saved separately. |
 | `figures/FigureS1_per_replicate_metrics` | Half-life and AUC per slice. |
-| `figures/FigureS2_GFP_synthesis` | Unconverted-channel recovery by background. |
-| `figures/Figure1_MAIN_LEGEND.txt` | Full legend with the current numbers, plus a shorter plain-language version. |
-| `tables/` | The exact numbers behind every figure, as CSV. |
+| `figures/FigureS2_GFP_synthesis` | Unconverted-channel recovery by background. Only with `Background <something> Construct` group names. |
+| `figures/Figure1_MAIN_LEGEND.txt` | Full legend with the current numbers. By-background figures also get a shorter plain-language version. |
+| `tables/` | The main numbers behind the figures and the report, unrounded, as CSV. The rate ratios are in `run details/nonlinear_model_log.txt`. |
 | `run details/` | Input snapshot and checksum, package versions, methods scaffold, full statistical transcripts. |
 
 A fresh run regenerates all of this in a new folder, so anything deleted by

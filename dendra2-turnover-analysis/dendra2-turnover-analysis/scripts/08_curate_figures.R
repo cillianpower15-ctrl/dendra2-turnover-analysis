@@ -76,7 +76,9 @@ keep_tables <- c("00_input_QC.csv", "00_publication_readiness.csv",
                  "17_within_background_HSPB1_vs_Control.csv",
                  "18_perday_RFP_HSPB1_vs_Control.csv",
                  "19_background_x_construct_interaction.csv")
-for (f in setdiff(list.files(TABLES), keep_tables))
+## two more that the report shows; 05 removes them once the page is written
+report_tables <- c("00_statistics_performed.csv", "09_headline_summary.csv")
+for (f in setdiff(list.files(TABLES), c(keep_tables, report_tables)))
   unlink(file.path(TABLES, f))
 for (f in c("OUTPUT_MANIFEST.csv", "RUN_STATUS.txt", "SESSION_INFO.txt",
             "STATISTICS_PERFORMED.txt", "fitted_objects.rds"))
@@ -85,4 +87,4 @@ for (f in c("OUTPUT_MANIFEST.csv", "RUN_STATUS.txt", "SESSION_INFO.txt",
 kept <- list.files(FIGURES, pattern = "\\.png$")
 message("\nCurated figure set (", length(kept), " figures) in ", normalizePath(FIGURES), ":")
 for (k in sort(kept)) message("  ", sub("\\.png$", "", k))
-message(length(list.files(TABLES)), " tables kept.")
+message(length(intersect(list.files(TABLES), keep_tables)), " tables kept.")
